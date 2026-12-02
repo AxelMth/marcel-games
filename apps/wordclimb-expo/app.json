@@ -2,7 +2,7 @@
   "expo": {
     "name": "WordClimb",
     "slug": "wordclimb",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "wordclimb",
@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.marcelgames.wordclimb",
       "appleTeamId": "7H6S64378V",
-      "buildNumber": "20",
+      "buildNumber": "21",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.marcelgames.wordclimb",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundImage": "./assets/icon-background.png"
