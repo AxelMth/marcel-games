@@ -13,6 +13,7 @@ const NAVY_TINT = "#DDE3EA"
 const DAILY_FACE = "#FFEBDC"
 const DAILY_INK = "#B85C14"
 const MODE_DAILY = "LEVEL_OF_THE_DAY"
+const MODE_SPEED_RUN = "SPEED_RUN"
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; profile: Profile<HistoryEntry> }
 
@@ -67,7 +68,7 @@ export default function StatsRoute() {
           ? t(locale, "home.daily")
           : accent
             ? t(locale, `continentSelect.${entry.continent}`)
-            : t(locale, "home.world"),
+            : t(locale, entry.gameMode === MODE_SPEED_RUN ? "speedRun.title" : "home.world"),
         subtitle,
         stars: Math.min(entry.stars, 3),
         tab: isDaily ? "daily" : "levels",

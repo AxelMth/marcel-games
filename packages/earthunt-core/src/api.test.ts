@@ -16,6 +16,7 @@ describe("isLevelResult", () => {
   it("accepts world and continent levels and refuses a damaged one", () => {
     expect(isLevelResult(result)).toBe(true)
     expect(isLevelResult({ ...result, gameMode: "WORLD", continent: "" })).toBe(true)
+    expect(isLevelResult({ ...result, gameMode: "SPEED_RUN", continent: "" })).toBe(true)
     expect(isLevelResult({ ...result, continent: "ATLANTIS" })).toBe(false)
     expect(isLevelResult({ ...result, countryCodes: "FR" })).toBe(false)
   })
@@ -66,6 +67,19 @@ describe("createEartHuntApi", () => {
       )
     )
     await expect(api.profile("u")).resolves.toEqual({ stats, history: [entry] })
+  })
+
+  it("reads the speed-run standing and refuses a damaged one", async () => {
+    const standing = { rank: 2, players: 9, bestTime: 640 }
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify(standing)))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ rank: 2 })))
+    )
+    await expect(api.speedRun("u")).resolves.toEqual(standing)
+    await expect(api.speedRun("u")).rejects.toThrow("no standing")
   })
 
   it("refuses a launch answer without a user id", async () => {

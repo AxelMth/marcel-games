@@ -164,7 +164,7 @@ export function getContinentLevelId(continent: Continent, level: number): string
 }
 
 export interface GameConfig {
-  mode: "world" | "continent" | "daily"
+  mode: "world" | "continent" | "daily" | "speed-run"
   continent?: Continent
   level: number
   missingCountries: Country[]
@@ -214,6 +214,16 @@ export function createGameConfig(
         ? getMissingCountries(levelId, pool, difficulty)
         : getProgressiveMissingCountries(family, pool, level),
     allCountries: mode === "continent" ? pool : countries,
+  }
+}
+
+/** Every country at once, best known first, which is the order hints take them in. */
+export function createSpeedRunConfig(): GameConfig {
+  return {
+    mode: "speed-run",
+    level: 1,
+    missingCountries: byRecognisability(countries),
+    allCountries: countries,
   }
 }
 

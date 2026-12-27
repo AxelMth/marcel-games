@@ -29,6 +29,8 @@ export interface LevelPlay {
   hintStep: HintStep
   isComplete: boolean
   stars: number
+  /** Epoch milliseconds. */
+  startedAt: number
   guess: (input: string) => GuessVerdict
   /** False when the next step could not be paid for. */
   takeHint: () => boolean
@@ -110,6 +112,7 @@ export function useLevel(
     hintStep,
     isComplete,
     stars: getStars(attempts, total, hintsUsed),
+    startedAt,
     guess,
     takeHint,
     firstLetter: (locale) => (hintTarget ? getCountryName(hintTarget, locale)[0] : ""),

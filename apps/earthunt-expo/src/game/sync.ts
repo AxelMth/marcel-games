@@ -4,6 +4,7 @@ import {
   isLevelResult,
   type HistoryEntry,
   type LevelResult,
+  type SpeedRunStanding,
 } from "@marcel-games/earthunt-core"
 import { deviceStore, identityStore, launchDevice, newDeviceId } from "@marcel-games/expo-ui"
 import { createGameSync, type Profile } from "@marcel-games/game-sync"
@@ -44,6 +45,10 @@ export function currentUserId(): Promise<string> {
 
 export function fetchProfile(): Promise<Profile<HistoryEntry>> {
   return currentUserId().then(api.profile)
+}
+
+export function fetchSpeedRun(): Promise<SpeedRunStanding> {
+  return currentUserId().then(api.speedRun)
 }
 
 let firstSync: Promise<void> | null = null

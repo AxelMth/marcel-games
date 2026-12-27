@@ -1,6 +1,8 @@
 import {
   countries,
   createGameConfig,
+  createSpeedRunConfig,
+  formatDuration,
   getCountriesByCodes,
   getCountryName,
   getFlagEmoji,
@@ -12,6 +14,7 @@ import {
   type CountryLocale,
   type GameConfig,
   type GuessVerdict,
+  type SpeedRunStanding,
   suggestCountries,
 } from "@marcel-games/earthunt-core"
 import {
@@ -27,7 +30,7 @@ import {
   fonts,
   useFlash,
 } from "@marcel-games/expo-ui"
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router"
+import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { AD_REWARD_COINS, utcDay } from "@marcel-games/game-sync"
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react"
 import {
@@ -41,10 +44,11 @@ import {
   type LayoutChangeEvent,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { RunTimer } from "@/components/run-timer"
 import { WorldMap } from "@/components/world-map"
 import { daily } from "@/game/daily-store"
 import { bankLevel } from "@/game/progress-store"
-import { reportLevel, whenFirstSynced } from "@/game/sync"
+import { fetchSpeedRun, reportLevel, whenFirstSynced } from "@/game/sync"
 import { useCoinsAd } from "@/game/ads"
 import { earnCoinsForStars, loadWallet, useCoinBalance } from "@/game/wallet-store"
 import { useLevel, type LevelPlay } from "@/game/use-level"
@@ -53,6 +57,8 @@ import { deviceLocale } from "@/lib/locale"
 const NAVY = "#16202B"
 const OCHRE = "#E3A33B"
 const CONTINENTS: readonly Continent[] = ["EUROPE", "ASIA", "AMERICAS", "AFRICA", "OCEANIA"]
+
+const SPEED_RUN = createSpeedRunConfig()
 
 function parseLevel(raw: string | string[] | undefined): number | null {
   if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw)) return null
@@ -84,6 +90,18 @@ function hintMessage(play: LevelPlay, locale: CountryLocale): string | null {
   }
   const letter = tReplace(locale, "hintsHelp.startsWith", { letter: play.firstLetter(locale) })
   return play.hintStep === 2 ? `${letter} · ${t(locale, "hintsHelp.mapHintResult")}` : letter
+}
+
+type RunRanking = { status: "loading" } | { status: "offline" } | { status: "ready"; standing: SpeedRunStanding }
+
+function runSummary(seconds: number, ranking: RunRanking, locale: CountryLocale): string {
+  const time = tReplace(locale, "speedRun.time", { time: formatDuration(seconds) })
+  if (ranking.status === "loading") return `${time}\n${t(locale, "speedRun.rankLoading")}`
+  if (ranking.status === "offline") return `${time}\n${t(locale, "speedRun.rankOffline")}`
+  const { rank, players, bestTime } = ranking.standing
+  const lines = [time, tReplace(locale, "speedRun.rank", { rank, players })]
+  if (bestTime < seconds) lines.push(tReplace(locale, "speedRun.best", { time: formatDuration(bestTime) }))
+  return lines.join("\n")
 }
 
 /** A level built from the countries the server picked for today. */
@@ -132,8 +150,10 @@ function DailyRoute() {
 }
 
 export default function GameRoute() {
-  const params = useLocalSearchParams<{ level?: string; continent?: string; daily?: string }>()
+  const params = useLocalSearchParams<{ level?: string; continent?: string; daily?: string; speedRun?: string }>()
   if (params.daily === "1") return <DailyRoute />
+  // The param numbers the attempts, so playing again starts a fresh run.
+  if (params.speedRun) return <Game key={`speed-run-${params.speedRun}`} config={SPEED_RUN} run={Number(params.speedRun)} />
 
   const level = parseLevel(params.level)
   const continent = parseContinent(params.continent)
@@ -143,12 +163,15 @@ export default function GameRoute() {
   return <Game key={`${continent ?? "world"}-${level}`} config={config} />
 }
 
-function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
+function Game({ config, dailyDay, run = 1 }: { config: GameConfig; dailyDay?: string; run?: number }) {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const locale = deviceLocale()
   const [input, setInput] = useState("")
   const isDaily = config.mode === "daily"
+  const isSpeedRun = config.mode === "speed-run"
+  const [runTime, setRunTime] = useState(0)
+  const [ranking, setRanking] = useState<RunRanking>({ status: "loading" })
   const today = daily.useToday()
   const [flash, showFlash, hideFlash] = useFlash()
   const coinsAd = useCoinsAd()
@@ -162,9 +185,12 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
   const coins = balance === null ? null : Math.max(0, balance - inFlight)
   const play = useLevel(config, (outcome) => {
     const stars = getStars(outcome.attempts, config.missingCountries.length, outcome.hintsUsed)
+    if (isSpeedRun) setRunTime(outcome.timeSpent)
     const banked = isDaily
       ? daily.markDone(dailyDay ?? "")
-      : whenFirstSynced().then(() => bankLevel(config.level, config.continent))
+      : isSpeedRun
+        ? Promise.resolve(true)
+        : whenFirstSynced().then(() => bankLevel(config.level, config.continent))
     void banked.then((firstTime) => {
       if (!firstTime) {
         setReward(0)
@@ -174,18 +200,38 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
       setInFlight(stars)
       // The wallet may still be loading right after launch; earning into a closed one would drop the coins.
       void loadWallet().then(() => earnCoinsForStars(stars))
-      void reportLevel({
+      const reported = reportLevel({
         ...outcome,
-        gameMode: isDaily ? "LEVEL_OF_THE_DAY" : config.continent ? "CONTINENTS" : "WORLD",
+        gameMode: isDaily
+          ? "LEVEL_OF_THE_DAY"
+          : isSpeedRun
+            ? "SPEED_RUN"
+            : config.continent
+              ? "CONTINENTS"
+              : "WORLD",
         continent: config.continent ?? "",
         countryCodes: config.missingCountries.map((country) => country.code),
       })
+      if (!isSpeedRun) return
+      reported.then(fetchSpeedRun).then(
+        (standing) => {
+          // A best slower than this run means the server does not have this run yet.
+          const counted = standing.rank > 0 && standing.bestTime <= outcome.timeSpent
+          setRanking(counted ? { status: "ready", standing } : { status: "offline" })
+        },
+        (error: unknown) => {
+          console.warn("Could not load the speed-run ranking", error)
+          setRanking({ status: "offline" })
+        }
+      )
     })
   })
 
   const left = config.missingCountries.length - play.found.length
   const title = isDaily
     ? t(locale, "home.daily")
+    : isSpeedRun
+    ? t(locale, "speedRun.title")
     : config.continent
     ? tReplace(locale, "game.continentLevel", {
         continent: t(locale, `continentSelect.${config.continent}`),
@@ -195,8 +241,9 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
   const hint = hintMessage(play, locale)
 
   const suggestions = useMemo(
-    () => suggestCountries(input, config.allCountries, play.found, locale),
-    [config.allCountries, input, locale, play.found]
+    // Naming the countries from memory is the whole speed-run: no suggestions there.
+    () => (isSpeedRun ? [] : suggestCountries(input, config.allCountries, play.found, locale)),
+    [config.allCountries, input, isSpeedRun, locale, play.found]
   )
 
   const submit = (value: string) => {
@@ -219,6 +266,8 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingTop: insets.top }]}>
+      {/* Dragging the map from its left edge must not swipe a long run away. */}
+      {isSpeedRun && <Stack.Screen options={{ gestureEnabled: false }} />}
       <View style={styles.header} onLayout={onHeaderLayout}>
         <PressableSurface
           onPress={() => router.back()}
@@ -231,9 +280,12 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
         >
           <ChevronLeftIcon size={20} color={colors.ink} />
         </PressableSurface>
-        <Text accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
+        <View style={styles.titleBlock}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          {isSpeedRun && !play.isComplete && <RunTimer startedAt={play.startedAt} style={styles.timer} />}
+        </View>
         <CoinCounter
           ref={counterRef}
           value={coins}
@@ -295,6 +347,14 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
                   ? verdictMessage(play.lastVerdict, locale)
                   : `${left} ${t(locale, left === 1 ? "game.missingOne" : "game.missing")}`}
             </Text>
+            {isSpeedRun && (
+              <Text style={styles.progress}>
+                {tReplace(locale, "speedRun.progress", {
+                  found: play.found.length,
+                  total: config.missingCountries.length,
+                })}
+              </Text>
+            )}
           </View>
           {!play.isComplete && (
             <PressableSurface
@@ -365,7 +425,9 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
           accentInk={NAVY}
           title={t(locale, "success.wellDone")}
           subtitle={
-            isDaily && today?.stats && today.stats.todayRank > 0
+            isSpeedRun
+              ? runSummary(runTime, ranking, locale)
+              : isDaily && today?.stats && today.stats.todayRank > 0
               ? `${t(locale, "profile.todaysRank")} : ${today.stats.todayRank}`
               : t(locale, "game.levelComplete")
           }
@@ -377,10 +439,12 @@ function Game({ config, dailyDay }: { config: GameConfig; dailyDay?: string }) {
           onCoinLanded={() => setInFlight((n) => Math.max(0, n - 1))}
           top={headerBottom}
           bottom={insets.bottom}
-          primaryLabel={t(locale, isDaily ? "success.backToHome" : "success.nextLevel")}
+          primaryLabel={t(locale, isDaily ? "success.backToHome" : isSpeedRun ? "speedRun.again" : "success.nextLevel")}
           onPrimary={() =>
             isDaily
               ? router.back()
+              : isSpeedRun
+              ? router.replace({ pathname: "/game", params: { speedRun: String(run + 1) } })
               : router.replace({
                   pathname: "/game",
                   params: { level: String(config.level + 1), continent: config.continent },
@@ -410,7 +474,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   side: { width: MIN_TOUCH },
+  titleBlock: { alignItems: "center" },
   title: { fontFamily: fonts.display, fontSize: 18, color: colors.ink },
+  timer: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.muted, fontVariant: ["tabular-nums"] },
+  progress: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   panel: { paddingHorizontal: 16, paddingTop: 12, gap: 12, backgroundColor: colors.ground },
   statusRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   statusText: { flexShrink: 1, minHeight: MIN_TOUCH, justifyContent: "center" },

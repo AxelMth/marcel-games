@@ -45,6 +45,7 @@ func main() {
 	r.GET("/progress", handlers.GetProgressHandler)
 	r.GET("/profile", handlers.GetProfileHandler)
 	r.GET("/level", handlers.GetLevelHandler)
+	r.GET("/speed-run", handlers.GetSpeedRunHandler)
 	// deprecated
 	r.POST("/end-level", handlers.FinishLevelHandler)
 	r.POST("/level", handlers.FinishLevelHandler)
