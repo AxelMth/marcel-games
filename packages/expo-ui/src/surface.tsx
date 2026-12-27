@@ -49,6 +49,8 @@ interface PressableSurfaceProps extends SurfaceProps {
   onPress: () => void
   accessibilityLabel: string
   disabled?: boolean
+  /** For a button that unfolds a menu: whether it is open. */
+  expanded?: boolean
   /** Fire on touch-down rather than on release, as a keyboard key does. */
   immediate?: boolean
   /** Layout of the pressable itself (flex, width); `style` lays out its content. */
@@ -60,6 +62,7 @@ export function PressableSurface({
   onPress,
   accessibilityLabel,
   disabled = false,
+  expanded,
   immediate = false,
   outerStyle,
   ...surface
@@ -84,7 +87,7 @@ export function PressableSurface({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, expanded }}
       accessibilityActions={immediate ? ACTIVATE : undefined}
       onAccessibilityAction={immediate ? handleAccessibilityAction : undefined}
       disabled={disabled}

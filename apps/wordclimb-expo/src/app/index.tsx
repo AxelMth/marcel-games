@@ -14,7 +14,7 @@ import {
   Toast,
   useFlash,
 } from "@marcel-games/expo-ui"
-import { LetterModes } from "@/components/letter-modes"
+import { PlayMenu } from "@/components/play-menu"
 import { daily } from "@/game/daily-store"
 import { retryLoadProgress, useProgress } from "@/game/progress-store"
 import { useCoinBalance } from "@/game/wallet-store"
@@ -110,23 +110,12 @@ export default function HomeScreen() {
         )}
 
         {progress.status === "ready" && (
-          <PressableSurface
-            onPress={() =>
-              router.push({ pathname: "/game", params: { index: String(progress.progress) } })
-            }
-            accessibilityLabel={`${t(locale, "play")}, ${t(locale, "level")} ${progress.progress + 1}`}
-            face={brand.accent}
-            radius={14}
-            height={64}
-            style={styles.play}
-          >
-            <Text style={styles.playLabel}>{t(locale, "play")}</Text>
-            <View style={styles.levelChip}>
-              <Text style={styles.levelChipText}>
-                {t(locale, "level")} {progress.progress + 1}
-              </Text>
-            </View>
-          </PressableSurface>
+          <PlayMenu
+            locale={locale}
+            classicFinished={progress.progress}
+            onFlash={showFlash}
+            onFlashDone={hideFlash}
+          />
         )}
 
         {progress.status === "ready" && (
@@ -143,15 +132,6 @@ export default function HomeScreen() {
             <Text style={styles.dailyTitle}>{t(locale, "dailyChallenge")}</Text>
             <Text style={styles.dailyNote}>{dailyNote}</Text>
           </PressableSurface>
-        )}
-
-        {progress.status === "ready" && (
-          <LetterModes
-            locale={locale}
-            classicFinished={progress.progress}
-            onFlash={showFlash}
-            onFlashDone={hideFlash}
-          />
         )}
 
         <LegalLink url={LEGAL_URL} label={t(locale, "legalOpen")} />
@@ -185,22 +165,7 @@ const styles = StyleSheet.create({
   actions: { paddingHorizontal: 16, gap: 12, minHeight: 73, justifyContent: "flex-end" },
   error: { fontFamily: fonts.body, fontSize: 15, color: colors.ink, textAlign: "center" },
   retry: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
-  play: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingLeft: 22,
-    paddingRight: 14,
-  },
   daily: { alignItems: "flex-start", paddingHorizontal: 22, gap: 2 },
   dailyTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
   dailyNote: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  playLabel: { fontFamily: fonts.display, fontSize: 22, color: colors.surface },
-  levelChip: {
-    height: 36,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    justifyContent: "center",
-    backgroundColor: brand.accentDeep,
-  },
-  levelChipText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.surface },
 })
