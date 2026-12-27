@@ -21,7 +21,7 @@ export interface LevelResult {
   /** Seconds. */
   timeSpent: number
   hintsUsed: number
-  gameMode: "WORLD" | "CONTINENTS" | "LEVEL_OF_THE_DAY"
+  gameMode: "WORLD" | "CONTINENTS" | "LEVEL_OF_THE_DAY" | "SPEED_RUN"
   continent: Continent | ""
   countryCodes: string[]
 }
@@ -35,7 +35,7 @@ const CONTINENTS: readonly Continent[] = [
   "ANTARCTICA",
 ]
 
-const GAME_MODES: readonly unknown[] = ["WORLD", "CONTINENTS", "LEVEL_OF_THE_DAY"]
+const GAME_MODES: readonly unknown[] = ["WORLD", "CONTINENTS", "LEVEL_OF_THE_DAY", "SPEED_RUN"]
 
 export function isCountryCodes(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((code) => typeof code === "string")
@@ -85,6 +85,21 @@ function parseDaily(data: unknown): DailyAnswer<string[]> {
   }
 }
 
+/** Where the player's best speed-run stands. `rank` is 0 when they never finished one. */
+export interface SpeedRunStanding {
+  rank: number
+  players: number
+  /** Seconds. */
+  bestTime: number
+}
+
+function parseSpeedRun(data: unknown): SpeedRunStanding {
+  if (!isRecord(data) || !isCount(data.rank) || !isCount(data.players) || !isCount(data.bestTime)) {
+    throw new Error("The speed-run answer carries no standing")
+  }
+  return { rank: data.rank, players: data.players, bestTime: data.bestTime }
+}
+
 /** A level in the player's history. `continent` is empty for a world level or a daily challenge. */
 export interface HistoryEntry extends HistoryBase {
   continent: string
@@ -102,6 +117,7 @@ export interface EartHuntApi {
   /** Today's challenge, without countries once the player has finished it. */
   daily: (userId: string) => Promise<DailyAnswer<string[]>>
   profile: (userId: string) => Promise<Profile<HistoryEntry>>
+  speedRun: (userId: string) => Promise<SpeedRunStanding>
 }
 
 export function createEartHuntApi(baseUrl: string): EartHuntApi {
@@ -131,6 +147,12 @@ export function createEartHuntApi(baseUrl: string): EartHuntApi {
         `${baseUrl}/profile?userId=${encodeURIComponent(userId)}`,
         { method: "GET" },
         (data) => parseProfile(data, isHistoryEntry)
+      ),
+    speedRun: (userId) =>
+      requestJson(
+        `${baseUrl}/speed-run?userId=${encodeURIComponent(userId)}`,
+        { method: "GET" },
+        parseSpeedRun
       ),
   }
 }

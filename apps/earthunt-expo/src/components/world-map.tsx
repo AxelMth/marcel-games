@@ -107,6 +107,8 @@ export function WorldMap({ playable, missing, found, highlighted }: WorldMapProp
   // On a whole-world level the few outlines with no country of their own (South
   // Sudan, Western Sahara…) would otherwise stand out as pale holes.
   const wholeWorld = playable.length > WHOLE_WORLD
+  // With nearly every country to find, holes would leave no map at all: they are drawn as blank land instead.
+  const blankMap = missing.length > WHOLE_WORLD
   const firstMissing = missing[0] ?? null
   const viewportWidth = viewport?.width ?? 0
   // Framed once per level. The viewport is measured again whenever the panel
@@ -134,8 +136,9 @@ export function WorldMap({ playable, missing, found, highlighted }: WorldMapProp
 
   // The map follows the action: the country a hint points at, else the one just
   // found. It is framed again when the viewport changes height, so opening the
-  // keyboard does not leave it out of sight.
-  const focus = highlighted ?? found.at(-1) ?? null
+  // keyboard does not leave it out of sight. On a blank map only hints move it:
+  // chasing a hundred finds would keep taking the view from the player.
+  const focus = highlighted ?? (blankMap ? null : found.at(-1)) ?? null
   const viewportHeight = viewport?.height ?? 0
   useEffect(() => setSharp(null), [viewportWidth, viewportHeight])
 
@@ -167,14 +170,14 @@ export function WorldMap({ playable, missing, found, highlighted }: WorldMapProp
             return <Path key={shape.code} d={shape.d} fill={FOUND} stroke={LAND_STROKE} strokeWidth={0.4} />
           }
           // A country to find is a hole in the land, the colour of the sea.
-          if (missing.includes(shape.code)) {
+          if (!blankMap && missing.includes(shape.code)) {
             return <Path key={shape.code} d={shape.d} fill={SEA} />
           }
           return (
             <Path
               key={shape.code}
               d={shape.d}
-              fill={wholeWorld || playable.includes(shape.code) ? LAND : LAND_OUTSIDE}
+              fill={!blankMap && (wholeWorld || playable.includes(shape.code)) ? LAND : LAND_OUTSIDE}
               stroke={LAND_STROKE}
               strokeWidth={0.4}
             />
@@ -182,7 +185,7 @@ export function WorldMap({ playable, missing, found, highlighted }: WorldMapProp
         })}
       </>
     ),
-    [found, highlighted, missing, playable, wholeWorld]
+    [blankMap, found, highlighted, missing, playable, wholeWorld]
   )
   useEffect(() => {
     const box = focus ? boxAround([focus]) : null

@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "generate:levels": "node scripts/generate-levels.mjs",
     "build:catalogue": "node scripts/build-catalogue.mjs",
+    "build:letter-levels": "node scripts/build-letter-levels.mjs",
     "build:definitions": "node scripts/build-definitions.mjs",
     "fetch:definitions": "node scripts/fetch-definitions.mjs",
     "generate:ladders": "node scripts/generate-word-ladders.mjs",

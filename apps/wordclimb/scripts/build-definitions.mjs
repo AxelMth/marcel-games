@@ -37,6 +37,17 @@ const CATALOGUE_JSON = join(
   "catalogue.json"
 )
 
+const LETTER_LEVELS_JSON = join(
+  __dirname,
+  "..",
+  "..",
+  "..",
+  "packages",
+  "wordclimb-core",
+  "src",
+  "letter-levels.json"
+)
+
 const LOCALES = ["en", "fr"]
 const MASK = "•••"
 
@@ -44,9 +55,9 @@ const MASK = "•••"
  * Only the rungs. beginWord and endWord are printed on the ladder from the
  * first frame, so the player never types them and never needs them defined.
  */
-function rungsOf(catalogue, locale) {
+function rungsOf(levels) {
   const words = new Set()
-  for (const level of catalogue[locale]) {
+  for (const level of levels) {
     for (const word of level.wordLadder) words.add(word.toLowerCase())
   }
   return [...words].sort()
@@ -101,11 +112,12 @@ function definitionsFor(locale, words, dictionary) {
 }
 
 const catalogue = JSON.parse(readFileSync(CATALOGUE_JSON, "utf-8"))
+const letterLevels = JSON.parse(readFileSync(LETTER_LEVELS_JSON, "utf-8"))
 const byLocale = {}
 for (const locale of LOCALES) {
   byLocale[locale] = definitionsFor(
     locale,
-    rungsOf(catalogue, locale),
+    rungsOf([...catalogue[locale], ...Object.values(letterLevels[locale] ?? {}).flat()]),
     load(locale)
   )
   if (Object.keys(byLocale[locale]).length === 0) {

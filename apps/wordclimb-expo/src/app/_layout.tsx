@@ -8,6 +8,7 @@ import { useEffect } from "react"
 import { AppState, StyleSheet } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { daily } from "@/game/daily-store"
+import { loadLetters } from "@/game/letters-store"
 import { loadProgress } from "@/game/progress-store"
 import { syncWithServer, whenFirstSynced } from "@/game/sync"
 import { loadWallet } from "@/game/wallet-store"
@@ -15,6 +16,7 @@ import { colors, startAds } from "@marcel-games/expo-ui"
 
 void SplashScreen.preventAutoHideAsync()
 void loadProgress()
+void loadLetters()
 void daily.load()
 void loadWallet()
 void whenFirstSynced()

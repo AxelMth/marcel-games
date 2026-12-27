@@ -43,6 +43,21 @@ function StatsIcon({ color }: { color: string }) {
   )
 }
 
+function StopwatchIcon({ color }: { color: string }) {
+  return (
+    <Svg width={44} height={44} viewBox="0 0 24 24">
+      <Path
+        d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 13l3-3M12 5V2M9.5 2h5M18 6.5l1.5-1.5"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </Svg>
+  )
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
@@ -141,6 +156,24 @@ export default function HomeScreen() {
               </View>
             </PressableSurface>
 
+            <PressableSurface
+              onPress={() => router.push({ pathname: "/game", params: { speedRun: "1" } })}
+              accessibilityLabel={`${t(locale, "speedRun.title")}, ${t(locale, "speedRun.subtitle")}`}
+              face={colors.surface}
+              border={NAVY}
+              radius={20}
+              height={84}
+              style={styles.dailyCard}
+            >
+              <View style={styles.speedRunIcon}>
+                <StopwatchIcon color={NAVY} />
+              </View>
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{t(locale, "speedRun.title")}</Text>
+                <Text style={styles.rowLevel}>{t(locale, "speedRun.subtitle")}</Text>
+              </View>
+            </PressableSurface>
+
             <Text style={styles.section}>{t(locale, "home.continents")}</Text>
             <View style={styles.grid}>
               {CONTINENTS.map((continent) => {
@@ -215,6 +248,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.bodyBold, fontSize: 13, color: NAVY },
   dailyCard: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14 },
   dailyImage: { width: 60, height: 60 },
+  speedRunIcon: { width: 60, alignItems: "center" },
   section: {
     marginTop: 6,
     fontFamily: fonts.bodyBold,

@@ -11,7 +11,10 @@ import {
   MIN_TOUCH,
   PressableSurface,
   Surface,
+  Toast,
+  useFlash,
 } from "@marcel-games/expo-ui"
+import { PlayMenu } from "@/components/play-menu"
 import { daily } from "@/game/daily-store"
 import { retryLoadProgress, useProgress } from "@/game/progress-store"
 import { useCoinBalance } from "@/game/wallet-store"
@@ -50,6 +53,7 @@ export default function HomeScreen() {
   const progress = useProgress()
   const today = daily.useToday()
   const coins = useCoinBalance()
+  const [flash, showFlash, hideFlash] = useFlash()
   const dailyDone = today?.done ?? false
   const globalRank = today?.stats?.globalRank ?? 0
   const dailyNote = !dailyDone
@@ -76,6 +80,7 @@ export default function HomeScreen() {
         <CoinCounter value={coins} accessibilityLabel={`${coins ?? 0} ${t(locale, "coins")}`} />
       </View>
       <View style={styles.hero}>
+        <Toast flash={flash} />
         <View accessible accessibilityRole="header" accessibilityLabel="WordClimb">
           <WordmarkRow word="WORD" face={brand.accent} />
           <View style={styles.wordmarkSecondRow}>
@@ -105,23 +110,12 @@ export default function HomeScreen() {
         )}
 
         {progress.status === "ready" && (
-          <PressableSurface
-            onPress={() =>
-              router.push({ pathname: "/game", params: { index: String(progress.progress) } })
-            }
-            accessibilityLabel={`${t(locale, "play")}, ${t(locale, "level")} ${progress.progress + 1}`}
-            face={brand.accent}
-            radius={14}
-            height={64}
-            style={styles.play}
-          >
-            <Text style={styles.playLabel}>{t(locale, "play")}</Text>
-            <View style={styles.levelChip}>
-              <Text style={styles.levelChipText}>
-                {t(locale, "level")} {progress.progress + 1}
-              </Text>
-            </View>
-          </PressableSurface>
+          <PlayMenu
+            locale={locale}
+            classicFinished={progress.progress}
+            onFlash={showFlash}
+            onFlashDone={hideFlash}
+          />
         )}
 
         {progress.status === "ready" && (
@@ -171,22 +165,7 @@ const styles = StyleSheet.create({
   actions: { paddingHorizontal: 16, gap: 12, minHeight: 73, justifyContent: "flex-end" },
   error: { fontFamily: fonts.body, fontSize: 15, color: colors.ink, textAlign: "center" },
   retry: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
-  play: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingLeft: 22,
-    paddingRight: 14,
-  },
   daily: { alignItems: "flex-start", paddingHorizontal: 22, gap: 2 },
   dailyTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
   dailyNote: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  playLabel: { fontFamily: fonts.display, fontSize: 22, color: colors.surface },
-  levelChip: {
-    height: 36,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    justifyContent: "center",
-    backgroundColor: brand.accentDeep,
-  },
-  levelChipText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.surface },
 })

@@ -8,6 +8,7 @@ import {
   type LevelResult,
 } from "@marcel-games/wordclimb-core"
 import { daily } from "@/game/daily-store"
+import { adoptServerLetters } from "@/game/letters-store"
 import { adoptServerProgress } from "@/game/progress-store"
 import { deviceLocale } from "@/lib/locale"
 
@@ -32,7 +33,9 @@ const sync = createGameSync<LevelResult>({
 export async function syncWithServer(): Promise<void> {
   try {
     const userId = await sync.flush()
-    await adoptServerProgress(await api.classicLevelsFinished(userId))
+    const progress = await api.progress(userId)
+    await adoptServerProgress(progress.classic)
+    await adoptServerLetters(progress.letters)
     await daily.takeServerAnswer(await api.daily(userId, toBackendLocale(deviceLocale())))
   } catch (error) {
     console.warn("Sync with the WordClimb server is postponed", error)

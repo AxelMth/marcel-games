@@ -32,6 +32,11 @@ enum GameMode {
   NORMAL
   RANDOM
   LEVEL_OF_THE_DAY
+  // Levels picked by word length. One mode per length, so each has its own
+  // progression and ranking.
+  LETTERS_4
+  LETTERS_5
+  LETTERS_6
 }
 
 // The languages the game ships puzzles in. A ladder only works in the language

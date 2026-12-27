@@ -6,6 +6,7 @@ export {
   isLevelResult,
   type HistoryEntry,
   type LevelResult,
+  type ServerProgress,
   type WordClimbApi,
 } from "./api"
 export { CATALOGUE, type Level } from "./catalogue"
@@ -48,6 +49,15 @@ export {
   type PlaySession,
   type RungHints,
 } from "./session"
+export {
+  LETTER_COUNTS,
+  LETTER_UNLOCKS,
+  isLetterCount,
+  letterLevelsFor,
+  levelsToUnlock,
+  type LetterCount,
+  type LettersProgress,
+} from "./letters"
 export { getStars } from "./stars"
 export {
   HINT_COSTS,

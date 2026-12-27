@@ -30,16 +30,21 @@ describe("isLevelResult", () => {
 describe("createWordClimbApi", () => {
   const api = createWordClimbApi("https://api.test")
 
-  it("counts the classic levels finished from the level about to be played", async () => {
-    const fetch = answer({ worldLevel: 8 })
+  it("counts the levels finished in each mode from the levels about to be played", async () => {
+    const fetch = answer({ worldLevel: 8, letterLevels: { "4": 3, "5": 1, "9": 4 } })
     vi.stubGlobal("fetch", fetch)
-    await expect(api.classicLevelsFinished("a b")).resolves.toBe(7)
+    await expect(api.progress("a b")).resolves.toEqual({ classic: 7, letters: { 4: 2 } })
     expect(fetch.mock.calls[0]?.[0]).toBe("https://api.test/progress?userId=a%20b")
+  })
+
+  it("reads a server that knows nothing of word lengths", async () => {
+    vi.stubGlobal("fetch", answer({ worldLevel: 2 }))
+    await expect(api.progress("u")).resolves.toEqual({ classic: 1, letters: {} })
   })
 
   it("refuses a progress answer without a level", async () => {
     vi.stubGlobal("fetch", answer({ worldLevel: 0 }))
-    await expect(api.classicLevelsFinished("u")).rejects.toThrow("no classic level")
+    await expect(api.progress("u")).rejects.toThrow("no classic level")
   })
 
   it("sends a finished level under the player's id", async () => {

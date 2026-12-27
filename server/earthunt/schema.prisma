@@ -24,6 +24,8 @@ enum GameMode {
   LEVEL_OF_THE_DAY
   WORLD
   CONTINENTS
+  // Every country, against the clock. `level` only numbers the player's runs.
+  SPEED_RUN
 }
 
 enum Continent {

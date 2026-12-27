@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import type { Country, Continent, CountryLocale } from "@marcel-games/earthunt-core"
 import { getCountriesByCodes, getCountryName } from "@marcel-games/earthunt-core"
-import { createGameConfig, matchCountry, type GameConfig } from "@marcel-games/earthunt-core"
+import { createGameConfig, matchCountry, type LevelConfig } from "@marcel-games/earthunt-core"
 import { countPersistedHints, getPersistedHints } from "./hint-storage"
 
 export type Screen = "home" | "continent-select" | "game" | "success" | "stats"
@@ -16,7 +16,7 @@ export type GameModeLocal = "world" | "continent" | "daily"
 
 interface GameState {
   screen: Screen
-  gameConfig: GameConfig | null
+  gameConfig: LevelConfig | null
   foundCountries: Country[]
   attempts: number
   startTime: number | null

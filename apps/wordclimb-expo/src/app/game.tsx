@@ -6,11 +6,14 @@ import {
   getDefinition,
   getStars,
   hasDefinition,
+  isLetterCount,
+  letterLevelsFor,
   t,
   toBackendGameMode,
   toBackendLocale,
   utcDateString,
   type GameState,
+  type LetterCount,
   type Level,
   type Locale,
   type TranslationKey,
@@ -39,6 +42,7 @@ import { Keyboard } from "@/components/keyboard"
 import { Ladder } from "@/components/ladder"
 import { daily } from "@/game/daily-store"
 import { ladderLayout } from "@/game/layout"
+import { bankLetterLevel } from "@/game/letters-store"
 import { bankClassicLevel } from "@/game/progress-store"
 import { reportLevel, whenFirstSynced } from "@/game/sync"
 import { useGame } from "@/game/use-game"
@@ -113,12 +117,27 @@ function DailyRoute({ locale }: { locale: Locale }) {
 }
 
 export default function GameRoute() {
-  const params = useLocalSearchParams<{ index?: string; daily?: string }>()
+  const params = useLocalSearchParams<{ index?: string; daily?: string; letters?: string }>()
   const locale = deviceLocale()
   if (params.daily === "1") return <DailyRoute locale={locale} />
 
   const levelIndex = parseLevelIndex(params.index)
   if (levelIndex === null) return <Redirect href="/" />
+
+  if (params.letters !== undefined) {
+    const letters = Number(params.letters)
+    const levels = isLetterCount(letters) ? letterLevelsFor(locale, letters) : null
+    if (!isLetterCount(letters) || !levels) return <Redirect href="/" />
+    return (
+      <Game
+        key={`${letters}-${levelIndex}`}
+        level={classicLevelAt(levels, levelIndex)}
+        levelIndex={levelIndex}
+        letters={letters}
+        locale={locale}
+      />
+    )
+  }
 
   return (
     <Game
@@ -132,14 +151,16 @@ export default function GameRoute() {
 
 interface GameProps {
   level: Level
-  /** The level's place in the classic catalogue, or null for the daily challenge. */
+  /** The level's place in its catalogue, or null for the daily challenge. */
   levelIndex: number | null
+  /** The word length being played, when the level was picked by it. */
+  letters?: LetterCount
   /** The UTC day the daily challenge was opened on. */
   dailyDay?: string
   locale: Locale
 }
 
-function Game({ level, levelIndex, dailyDay, locale }: GameProps) {
+function Game({ level, levelIndex, letters, dailyDay, locale }: GameProps) {
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const router = useRouter()
@@ -158,14 +179,16 @@ function Game({ level, levelIndex, dailyDay, locale }: GameProps) {
   const counter = useRef<ComponentRef<typeof View>>(null)
   const today = daily.useToday()
   const { session, pressLetter, erase, hintDefinition, hintFullWord } = useGame(
-    levelIndex === null ? "daily" : "classic",
+    levelIndex === null ? "daily" : letters ? `letters-${letters}` : "classic",
     level,
     (finished) => {
       const earned = getStars(finished.attempts, level.wordLadder.length, finished.hintsUsed)
       const banked =
         levelIndex === null
           ? daily.markDone(dailyDay ?? "")
-          : whenFirstSynced().then(() => bankClassicLevel(levelIndex))
+          : whenFirstSynced().then(() =>
+              letters ? bankLetterLevel(letters, levelIndex) : bankClassicLevel(levelIndex)
+            )
       void banked.then((firstTime) => {
         setReward({ stars: earned, coins: firstTime ? earned : 0 })
         if (!firstTime) return
@@ -186,6 +209,14 @@ function Game({ level, levelIndex, dailyDay, locale }: GameProps) {
     }
   )
   const state = session.game
+
+  const levelName = `${t(locale, "level")} ${(levelIndex ?? 0) + 1}`
+  const title =
+    levelIndex === null
+      ? t(locale, "dailyChallenge")
+      : letters
+        ? t(locale, "lettersLevel").replace("{n}", String(letters)).replace("{level}", levelName)
+        : levelName
 
   const layout = ladderLayout({
     width,
@@ -255,7 +286,7 @@ function Game({ level, levelIndex, dailyDay, locale }: GameProps) {
   const leave = () =>
     levelIndex === null
       ? router.back()
-      : router.replace({ pathname: "/game", params: { index: String(levelIndex + 1) } })
+      : router.replace({ pathname: "/game", params: { index: String(levelIndex + 1), letters } })
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -272,9 +303,7 @@ function Game({ level, levelIndex, dailyDay, locale }: GameProps) {
           <ChevronLeftIcon size={20} color={colors.ink} />
         </PressableSurface>
         <Text accessibilityRole="header" style={styles.title}>
-          {levelIndex === null
-            ? t(locale, "dailyChallenge")
-            : `${t(locale, "level")} ${levelIndex + 1}`}
+          {title}
         </Text>
         <CoinCounter
           ref={counter}
@@ -342,7 +371,7 @@ function Game({ level, levelIndex, dailyDay, locale }: GameProps) {
           accent={brand.accent}
           accentInk={brand.accentDeep}
           title={t(locale, "wellDone")}
-          subtitle={levelIndex === null ? t(locale, "dailyChallenge") : `${t(locale, "level")} ${levelIndex + 1}`}
+          subtitle={title}
           stars={reward?.stars ?? null}
           coins={reward?.coins ?? null}
           coinsLabel={(won) => (won === 1 ? t(locale, "coinWon") : `+${won} ${t(locale, "coinsWon")}`)}

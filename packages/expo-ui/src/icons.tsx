@@ -15,6 +15,14 @@ export function ChevronLeftIcon({ size = 22, color }: IconProps) {
   )
 }
 
+export function ChevronDownIcon({ size = 22, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M5 9l7 7 7-7" stroke={color} strokeWidth={2.6} {...STROKE} />
+    </Svg>
+  )
+}
+
 export function ChartIcon({ size = 22, color }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

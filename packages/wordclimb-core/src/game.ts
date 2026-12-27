@@ -1,10 +1,11 @@
 import type { Level } from "./catalogue"
 import type { Locale } from "./i18n"
+import type { LetterCount } from "./letters"
 
-export type GameMode = "classic" | "daily"
+export type GameMode = "classic" | "daily" | `letters-${LetterCount}`
 
 /** Game modes as declared by the GameMode enum in the server's schema.prisma. */
-export type BackendGameMode = "NORMAL" | "RANDOM" | "LEVEL_OF_THE_DAY"
+export type BackendGameMode = "NORMAL" | "RANDOM" | "LEVEL_OF_THE_DAY" | `LETTERS_${LetterCount}`
 
 /** Languages as declared by the Locale enum in the server's schema.prisma. */
 export type BackendLocale = "EN" | "FR"
@@ -15,6 +16,12 @@ export function toBackendGameMode(mode: GameMode): BackendGameMode {
   switch (mode) {
     case "daily":
       return "LEVEL_OF_THE_DAY"
+    case "letters-4":
+      return "LETTERS_4"
+    case "letters-5":
+      return "LETTERS_5"
+    case "letters-6":
+      return "LETTERS_6"
     case "classic":
     default:
       return "NORMAL"

@@ -137,6 +137,14 @@ func getRankForLevelEntry(ctx context.Context, h db.LevelHistoryModel) (int, err
 		return rankAmong(better), nil
 	}
 
+	if string(h.GameMode) == speedRunGameMode {
+		better, err := countBetterSpeedRunners(ctx, h.UserID, h.TimeSpent, h.Attempts)
+		if err != nil {
+			return 0, err
+		}
+		return rankAmong(better), nil
+	}
+
 	better, err := countBetterOnLevel(ctx, string(h.GameMode), string(h.Continent), h.Level, h.TimeSpent, h.Attempts)
 	if err != nil {
 		return 0, err
