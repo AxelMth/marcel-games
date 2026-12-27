@@ -1,4 +1,4 @@
-# WordClimb — fiche App Store Connect (version 1.0.0, build 20)
+# WordClimb — fiche App Store Connect (version 1.1.0, build 22)
 
 À coller dans App Store Connect. Les limites de caractères sont celles d'Apple.
 
@@ -29,6 +29,7 @@ Tu pars d'un mot, tu dois en atteindre un autre. À chaque barreau, tu changes u
 
 • 1 500 niveaux en français, plus de 1 400 en anglais
 • Des mots de 4 à 6 lettres, de plus en plus longs
+• Un mode par longueur : 4, 5 ou 6 lettres, à débloquer en jouant ou avec tes pièces
 • Jusqu'à trois étoiles par niveau, selon ta précision
 • Un défi du jour, le même pour tous, avec ton rang
 • Des indices payés en pièces, gagnées en jouant et offertes chaque semaine
@@ -44,7 +45,9 @@ mots,échelle,lettres,puzzle,vocabulaire,réflexion,anagramme,cérébral,frança
 
 ## Nouveautés de cette version
 
-Première version de WordClimb.
+Choisis la longueur des mots : près de 900 nouveaux niveaux de 4, 5 ou 6 lettres. Les 5 et 6 lettres se débloquent en jouant ou avec tes pièces.
+
+À court de pièces pour un indice ? Regarde une pub, si tu veux, pour en gagner 5.
 
 ## Captures d'écran (iPhone 6,9", 1320 × 2868)
 
@@ -86,7 +89,7 @@ Répondre « Non » ou « Aucun » à toutes les questions de contenu. Résultat
 
 WordClimb is a word-ladder puzzle game. No account or sign-in is required. Progress is saved under a random device ID created by the app and synced with our server, so it survives a reinstall.
 
-How to play: tap "Jouer" (Play) on the home screen. Type the next word with the in-game keyboard; each word differs from the previous one by exactly one letter. A row is checked automatically once it is full. For level 1 in French, the answers are BETE then BUTE; in English, WARD then WORD.
+How to play: tap "Jouer" (Play) on the home screen, then "Continuer" (Continue); in English, Play starts the level directly. Type the next word with the in-game keyboard; each word differs from the previous one by exactly one letter. A row is checked automatically once it is full. For level 1 in French, the answers are BETE then BUTE; in English, WARD then WORD.
 
 The app has no in-app purchases. From the version with ads on, a player who cannot afford a hint can watch an optional Google AdMob rewarded ad (non-personalised, no tracking prompt) for 5 coins. This build replaces an earlier Capacitor shell that used the same bundle identifier and was never released.
 
