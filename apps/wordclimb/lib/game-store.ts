@@ -6,7 +6,6 @@ import {
   createGameState,
   dailyLevelIndexFor,
   utcDateString,
-  type GameMode,
   type GameState,
   type Level,
 } from "@marcel-games/wordclimb-core"
@@ -18,9 +17,11 @@ export {
   toBackendGameMode,
   toBackendLocale,
   utcDateString,
-  type GameMode,
   type GameState,
 } from "@marcel-games/wordclimb-core"
+
+/** The word-length modes exist only in the Expo app. */
+export type GameMode = "classic" | "daily"
 
 // Get the classic level progress from localStorage
 export function getClassicProgress(): number {

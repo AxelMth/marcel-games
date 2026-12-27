@@ -171,11 +171,14 @@ export interface GameConfig {
   allCountries: Country[]
 }
 
+/** A game with levels: every mode but the speed-run. */
+export type LevelConfig = GameConfig & { mode: "world" | "continent" | "daily" }
+
 export function createGameConfig(
   mode: "world" | "continent" | "daily",
   level: number = 1,
   continent?: Continent
-): GameConfig {
+): LevelConfig {
   let levelId: string
   let pool: Country[]
   let family: string | null = null

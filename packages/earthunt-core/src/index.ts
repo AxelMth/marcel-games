@@ -34,6 +34,7 @@ export {
   suggestCountries,
   normalizeCountryName,
   type GameConfig,
+  type LevelConfig,
 } from "./game-logic"
 export { formatDuration } from "./duration"
 export { getStars } from "./stars"
