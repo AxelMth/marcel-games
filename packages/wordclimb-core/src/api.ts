@@ -13,6 +13,7 @@ import {
 } from "@marcel-games/game-sync"
 import type { Level } from "./catalogue"
 import { levelFromApi, type BackendGameMode, type BackendLocale } from "./game"
+import { LETTER_COUNTS, type LettersProgress } from "./letters"
 
 export const WORDCLIMB_API_URL = "https://wordclimb-api.fly.dev"
 
@@ -29,7 +30,14 @@ export interface LevelResult {
   wordLadder: string[]
 }
 
-const GAME_MODES: readonly unknown[] = ["NORMAL", "RANDOM", "LEVEL_OF_THE_DAY"]
+const GAME_MODES: readonly unknown[] = [
+  "NORMAL",
+  "RANDOM",
+  "LEVEL_OF_THE_DAY",
+  "LETTERS_4",
+  "LETTERS_5",
+  "LETTERS_6",
+]
 const LOCALES: readonly unknown[] = ["EN", "FR"]
 
 export function isLevelResult(value: unknown): value is LevelResult {
@@ -56,6 +64,27 @@ export function isLevel(value: unknown): value is Level {
     Array.isArray(value.wordLadder) &&
     value.wordLadder.every((word) => typeof word === "string")
   )
+}
+
+/** How many levels the server has banked for a player, in each mode. */
+export interface ServerProgress {
+  classic: number
+  letters: LettersProgress["finished"]
+}
+
+function parseProgress(data: unknown): ServerProgress {
+  // The server answers the level about to be played, which starts at 1.
+  if (!isRecord(data) || !isCount(data.worldLevel) || data.worldLevel < 1) {
+    throw new Error("The progress answer carries no classic level")
+  }
+  const letters: ServerProgress["letters"] = {}
+  if (isRecord(data.letterLevels)) {
+    for (const count of LETTER_COUNTS) {
+      const level = data.letterLevels[count]
+      if (isCount(level) && level > 1) letters[count] = level - 1
+    }
+  }
+  return { classic: data.worldLevel - 1, letters }
 }
 
 function parseDaily(data: unknown): DailyAnswer<Level> {
@@ -97,8 +126,7 @@ export interface WordClimbApi {
   /** Registers the device and answers the server's id for its player. */
   launch: (deviceUUID: string, device: LaunchDevice, locale: BackendLocale) => Promise<string>
   finishLevel: (userId: string, result: LevelResult) => Promise<void>
-  /** How many classic levels the server has banked for this player. */
-  classicLevelsFinished: (userId: string) => Promise<number>
+  progress: (userId: string) => Promise<ServerProgress>
   /** Today's challenge, without a puzzle once the player has finished it. */
   daily: (userId: string, locale: BackendLocale) => Promise<DailyAnswer<Level>>
   /** The player's ranks and their last levels, newest first. */
@@ -115,17 +143,11 @@ export function createWordClimbApi(baseUrl: string): WordClimbApi {
       ),
     finishLevel: (userId, result) =>
       requestJson(`${baseUrl}/level`, { method: "POST", body: { userId, ...result } }, () => undefined),
-    classicLevelsFinished: (userId) =>
+    progress: (userId) =>
       requestJson(
         `${baseUrl}/progress?userId=${encodeURIComponent(userId)}`,
         { method: "GET" },
-        (data) => {
-          // The server answers the level about to be played, which starts at 1.
-          if (!isRecord(data) || !isCount(data.worldLevel) || data.worldLevel < 1) {
-            throw new Error("The progress answer carries no classic level")
-          }
-          return data.worldLevel - 1
-        }
+        parseProgress
       ),
     daily: (userId, locale) =>
       requestJson(

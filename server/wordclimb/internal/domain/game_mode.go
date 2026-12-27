@@ -10,6 +10,23 @@ const (
 	GameModeLevelOfTheDay = "LEVEL_OF_THE_DAY"
 )
 
+// LetterModes maps a word length to the mode its levels are banked under.
+var LetterModes = map[string]string{
+	"4": "LETTERS_4",
+	"5": "LETTERS_5",
+	"6": "LETTERS_6",
+}
+
+// IsLetterMode tells the modes whose levels only the client knows.
+func IsLetterMode(mode string) bool {
+	for _, letterMode := range LetterModes {
+		if mode == letterMode {
+			return true
+		}
+	}
+	return false
+}
+
 // NormalizeGameMode maps a client-supplied game mode onto the enum above.
 //
 // The client still carries earthunt's "WORLD" literal in places
@@ -18,7 +35,11 @@ const (
 // than writing a value the database will reject. Anything unrecognised falls
 // back to NORMAL, which is the mode a player gets by just opening the game.
 func NormalizeGameMode(mode string) string {
-	switch strings.ToUpper(strings.TrimSpace(mode)) {
+	normalized := strings.ToUpper(strings.TrimSpace(mode))
+	if IsLetterMode(normalized) {
+		return normalized
+	}
+	switch normalized {
 	case GameModeLevelOfTheDay, "DAILY":
 		return GameModeLevelOfTheDay
 	case GameModeRandom:

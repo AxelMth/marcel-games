@@ -11,6 +11,8 @@ func Test_NormalizeGameMode(t *testing.T) {
 		{"schema value is kept", "NORMAL", GameModeNormal},
 		{"random is kept", "RANDOM", GameModeRandom},
 		{"daily is kept", "LEVEL_OF_THE_DAY", GameModeLevelOfTheDay},
+		{"word-length mode is kept", "LETTERS_5", "LETTERS_5"},
+		{"unknown word length falls back", "LETTERS_9", GameModeNormal},
 		{"client ui mode", "daily", GameModeLevelOfTheDay},
 		{"client ui mode is case insensitive", "Random", GameModeRandom},
 		{"surrounding spaces are ignored", "  LEVEL_OF_THE_DAY  ", GameModeLevelOfTheDay},

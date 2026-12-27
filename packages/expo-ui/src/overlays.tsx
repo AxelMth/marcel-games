@@ -11,6 +11,8 @@ const HINT_STAGGER_MS = 50
 export interface Flash {
   title: string
   detail?: string
+  /** A warning unless said otherwise; an offer is not an error and must not look like one. */
+  tone?: "warning" | "offer"
   /** A way out of the problem, such as watching an ad for coins. A flash with one stays twice as long. */
   action?: { label: string; onPress: () => void }
 }
@@ -49,7 +51,7 @@ export function Toast({ flash }: { flash: Flash | null }) {
       exiting={FadeOutUp.duration(200)}
       accessibilityLiveRegion="assertive"
       accessibilityRole="alert"
-      style={styles.toast}
+      style={[styles.toast, flash.tone === "offer" && styles.toastOffer]}
     >
       <Text style={styles.toastTitle}>{flash.title}</Text>
       {flash.detail ? <Text style={styles.toastDetail}>{flash.detail}</Text> : null}
@@ -152,6 +154,7 @@ const styles = StyleSheet.create({
     zIndex: 3,
     ...shadow,
   },
+  toastOffer: { backgroundColor: colors.ink },
   toastTitle: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.surface },
   toastDetail: { fontFamily: fonts.body, fontSize: 13, color: "rgba(255,255,255,0.9)" },
   toastAction: { marginTop: 8 },

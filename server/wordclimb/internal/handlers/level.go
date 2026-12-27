@@ -78,7 +78,9 @@ func GetLevelHandler(c *gin.Context) {
 		// For other game modes, get the last level and increment
 		level := repositories.GetLastLevelFromHistory(ctx, req.UserID, gameMode)
 		currentLevel = level + 1
-		payload = levelPayloadForNumber(ctx, locale, currentLevel)
+		if !domain.IsLetterMode(gameMode) {
+			payload = levelPayloadForNumber(ctx, locale, currentLevel)
+		}
 	}
 
 	response := GetLevelInfoResponse{
@@ -189,7 +191,9 @@ func FinishLevelHandler(c *gin.Context) {
 		stats = buildDailyLevelStats(ctx, req.UserID)
 	} else {
 		nextLevel = level + 2
-		payload = levelPayloadForNumber(ctx, locale, nextLevel)
+		if !domain.IsLetterMode(gameMode) {
+			payload = levelPayloadForNumber(ctx, locale, nextLevel)
+		}
 	}
 
 	response := FinishLevelResponse{
@@ -274,8 +278,10 @@ type GetProgressInfo struct {
 // under that name (apps/wordclimb/lib/api.ts, ProgressResponse.worldLevel);
 // in WordClimb it is the progression of the NORMAL mode, shown as "Classic".
 type GetProgressResponse struct {
-	WorldLevel     int              `json:"worldLevel"`
-	RandomLevel    int              `json:"randomLevel"`
+	WorldLevel  int `json:"worldLevel"`
+	RandomLevel int `json:"randomLevel"`
+	// The level about to be played for each word length, keyed "4", "5", "6".
+	LetterLevels   map[string]int   `json:"letterLevels"`
 	DailyCompleted bool             `json:"dailyCompleted"`
 	Stats          *DailyLevelStats `json:"stats,omitempty"`
 	Coins          *int             `json:"coins,omitempty"`
@@ -291,9 +297,15 @@ func GetProgressHandler(c *gin.Context) {
 
 	ctx := context.Background()
 
+	letterLevels := make(map[string]int, len(domain.LetterModes))
+	for letters, mode := range domain.LetterModes {
+		letterLevels[letters] = nextLevelFor(ctx, req.UserID, mode)
+	}
+
 	response := GetProgressResponse{
 		WorldLevel:     nextLevelFor(ctx, req.UserID, domain.GameModeNormal),
 		RandomLevel:    nextLevelFor(ctx, req.UserID, domain.GameModeRandom),
+		LetterLevels:   letterLevels,
 		DailyCompleted: repositories.HasUserCompletedTodaysLevel(ctx, req.UserID),
 		Stats:          buildDailyLevelStats(ctx, req.UserID),
 		// The home screen is where a returning player lands, so this is where

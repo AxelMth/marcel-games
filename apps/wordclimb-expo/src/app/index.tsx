@@ -11,7 +11,10 @@ import {
   MIN_TOUCH,
   PressableSurface,
   Surface,
+  Toast,
+  useFlash,
 } from "@marcel-games/expo-ui"
+import { LetterModes } from "@/components/letter-modes"
 import { daily } from "@/game/daily-store"
 import { retryLoadProgress, useProgress } from "@/game/progress-store"
 import { useCoinBalance } from "@/game/wallet-store"
@@ -50,6 +53,7 @@ export default function HomeScreen() {
   const progress = useProgress()
   const today = daily.useToday()
   const coins = useCoinBalance()
+  const [flash, showFlash, hideFlash] = useFlash()
   const dailyDone = today?.done ?? false
   const globalRank = today?.stats?.globalRank ?? 0
   const dailyNote = !dailyDone
@@ -76,6 +80,7 @@ export default function HomeScreen() {
         <CoinCounter value={coins} accessibilityLabel={`${coins ?? 0} ${t(locale, "coins")}`} />
       </View>
       <View style={styles.hero}>
+        <Toast flash={flash} />
         <View accessible accessibilityRole="header" accessibilityLabel="WordClimb">
           <WordmarkRow word="WORD" face={brand.accent} />
           <View style={styles.wordmarkSecondRow}>
@@ -138,6 +143,15 @@ export default function HomeScreen() {
             <Text style={styles.dailyTitle}>{t(locale, "dailyChallenge")}</Text>
             <Text style={styles.dailyNote}>{dailyNote}</Text>
           </PressableSurface>
+        )}
+
+        {progress.status === "ready" && (
+          <LetterModes
+            locale={locale}
+            classicFinished={progress.progress}
+            onFlash={showFlash}
+            onFlashDone={hideFlash}
+          />
         )}
 
         <LegalLink url={LEGAL_URL} label={t(locale, "legalOpen")} />
