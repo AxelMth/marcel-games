@@ -2,7 +2,7 @@
   "expo": {
     "name": "EartHunt",
     "slug": "earthunt",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "earthunt",
@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.marcelgames.earthunt",
       "appleTeamId": "7H6S64378V",
-      "buildNumber": "41",
+      "buildNumber": "42",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.marcelgames.earthunt",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundImage": "./assets/icon-background.png"
